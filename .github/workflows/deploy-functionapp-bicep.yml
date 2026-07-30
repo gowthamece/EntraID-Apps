@@ -1,0 +1,219 @@
+name: Deploy Function App Infra
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - Entra-ID-FunctionApp/Infra/**
+      - .github/workflows/deploy-functionapp-bicep.yml
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-functionapp-bicep
+  cancel-in-progress: false
+
+env:
+  TEMPLATE_FILE: Entra-ID-FunctionApp/Infra/main.bicep
+  DEV_PARAMETERS_FILE: Entra-ID-FunctionApp/Infra/main.parameters.dev.json
+  PROD_PARAMETERS_FILE: Entra-ID-FunctionApp/Infra/main.parameters.prod.json
+
+jobs:
+  authorize-actor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure push is from gowthamece account
+        run: |
+          if [ "${{ github.actor }}" != "gowthamece" ]; then
+            echo "This workflow only allows deployments triggered by GitHub account: gowthamece"
+            exit 1
+          fi
+
+  deploy-dev:
+    runs-on: ubuntu-latest
+    needs: authorize-actor
+    if: ${{ needs.authorize-actor.result == 'success' }}
+    environment:
+      name: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Debug Azure identity values
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          mask_tail() {
+            value="$1"
+            if [ -z "$value" ]; then
+              echo "<empty>"
+              return
+            fi
+            length=${#value}
+            if [ "$length" -le 4 ]; then
+              echo "****"
+              return
+            fi
+            echo "****${value: -4}"
+          }
+
+          echo "GitHub repository: ${{ github.repository }}"
+          echo "GitHub actor: ${{ github.actor }}"
+          echo "GitHub ref: ${{ github.ref }}"
+          echo "GitHub environment: dev"
+          echo "AZURE_CLIENT_ID (masked): $(mask_tail "$AZURE_CLIENT_ID")"
+          echo "AZURE_TENANT_ID (masked): $(mask_tail "$AZURE_TENANT_ID")"
+          echo "AZURE_SUBSCRIPTION_ID (masked): $(mask_tail "$AZURE_SUBSCRIPTION_ID")"
+
+      - name: Validate required variables
+        run: |
+          if [ -z "${{ vars.AZURE_RESOURCE_GROUP_DEV }}" ]; then
+            echo "Repository variable AZURE_RESOURCE_GROUP_DEV is required."
+            exit 1
+          fi
+          if [ -z "${{ secrets.AZURE_CLIENT_ID }}" ]; then
+            echo "Repository secret AZURE_CLIENT_ID is required."
+            exit 1
+          fi
+          if [ -z "${{ secrets.AZURE_TENANT_ID }}" ]; then
+            echo "Repository secret AZURE_TENANT_ID is required."
+            exit 1
+          fi
+          if [ -z "${{ secrets.AZURE_SUBSCRIPTION_ID }}" ]; then
+            echo "Repository secret AZURE_SUBSCRIPTION_ID is required."
+            exit 1
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+
+      - name: Debug accessible subscriptions (dev-only)
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          subscription_tail="$(printf '%s' "$AZURE_SUBSCRIPTION_ID" | rev | cut -c 1-4 | rev)"
+          configured_subscription_id="$(printf '%s' "$AZURE_SUBSCRIPTION_ID" | tr '[:upper:]' '[:lower:]')"
+          echo "=== Subscription ID configured in secret (tail): ****${subscription_tail} ==="
+          echo "AZURE_SUBSCRIPTION_ID length: ${#AZURE_SUBSCRIPTION_ID}"
+          echo "=== Tenant of logged-in identity ==="
+          az account show --query "{name:name, id:id, tenantId:tenantId}" -o json || echo "No default subscription set."
+          echo "=== All subscriptions this identity can access ==="
+          az account list --all --output table || echo "Unable to list subscriptions."
+          echo "=== Checking whether the configured subscription is accessible ==="
+          accessible_subscription_ids="$(az account list --all --query "[].id" -o tsv 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
+          if printf '%s\n' "$accessible_subscription_ids" | grep -qxF "$configured_subscription_id"; then
+            echo "MATCH: The configured AZURE_SUBSCRIPTION_ID is visible to this identity."
+          else
+            echo "MISMATCH: The configured AZURE_SUBSCRIPTION_ID is NOT accessible."
+            echo "Likely a dev-environment secret overriding the repo secret, or a different tenant."
+          fi
+
+      - name: Validate Bicep
+        run: |
+          az deployment group validate \
+            --subscription "${{ secrets.AZURE_SUBSCRIPTION_ID }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP_DEV }}" \
+            --template-file "${{ env.TEMPLATE_FILE }}" \
+            --parameters "@${{ env.DEV_PARAMETERS_FILE }}"
+
+      - name: Deploy Bicep to Dev
+        run: |
+          az deployment group create \
+            --subscription "${{ secrets.AZURE_SUBSCRIPTION_ID }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP_DEV }}" \
+            --template-file "${{ env.TEMPLATE_FILE }}" \
+            --parameters "@${{ env.DEV_PARAMETERS_FILE }}"
+
+  deploy-prod:
+    runs-on: ubuntu-latest
+    needs:
+      - authorize-actor
+      - deploy-dev
+    if: ${{ needs.authorize-actor.result == 'success' && needs.deploy-dev.result == 'success' }}
+    environment:
+      name: prod
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Debug Azure identity values
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          mask_tail() {
+            value="$1"
+            if [ -z "$value" ]; then
+              echo "<empty>"
+              return
+            fi
+            length=${#value}
+            if [ "$length" -le 4 ]; then
+              echo "****"
+              return
+            fi
+            echo "****${value: -4}"
+          }
+
+          echo "GitHub repository: ${{ github.repository }}"
+          echo "GitHub actor: ${{ github.actor }}"
+          echo "GitHub ref: ${{ github.ref }}"
+          echo "GitHub environment: prod"
+          echo "AZURE_CLIENT_ID (masked): $(mask_tail "$AZURE_CLIENT_ID")"
+          echo "AZURE_TENANT_ID (masked): $(mask_tail "$AZURE_TENANT_ID")"
+          echo "AZURE_SUBSCRIPTION_ID (masked): $(mask_tail "$AZURE_SUBSCRIPTION_ID")"
+
+      - name: Validate required variables
+        run: |
+          if [ -z "${{ vars.AZURE_RESOURCE_GROUP_PROD }}" ]; then
+            echo "Repository variable AZURE_RESOURCE_GROUP_PROD is required."
+            exit 1
+          fi
+          if [ -z "${{ secrets.AZURE_CLIENT_ID }}" ]; then
+            echo "Repository secret AZURE_CLIENT_ID is required."
+            exit 1
+          fi
+          if [ -z "${{ secrets.AZURE_TENANT_ID }}" ]; then
+            echo "Repository secret AZURE_TENANT_ID is required."
+            exit 1
+          fi
+          if [ -z "${{ secrets.AZURE_SUBSCRIPTION_ID }}" ]; then
+            echo "Repository secret AZURE_SUBSCRIPTION_ID is required."
+            exit 1
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+
+      - name: Validate Bicep
+        run: |
+          az deployment group validate \
+            --subscription "${{ secrets.AZURE_SUBSCRIPTION_ID }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP_PROD }}" \
+            --template-file "${{ env.TEMPLATE_FILE }}" \
+            --parameters "@${{ env.PROD_PARAMETERS_FILE }}"
+
+      - name: Deploy Bicep to Prod
+        run: |
+          az deployment group create \
+            --subscription "${{ secrets.AZURE_SUBSCRIPTION_ID }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP_PROD }}" \
+            --template-file "${{ env.TEMPLATE_FILE }}" \
+            --parameters "@${{ env.PROD_PARAMETERS_FILE }}"
