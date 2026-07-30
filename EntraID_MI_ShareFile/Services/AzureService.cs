@@ -34,19 +34,22 @@ namespace EntraID_MI_ShareFile.Services
                     throw;
                 }
 
-                var credential = new DefaultAzureCredential();
-                //var credential = new DefaultAzureCredential(new DefaultAzureCredentialOptions
-                //{
-                //    TenantId = "6e01b1f9-b1e5-4073-ac97-778069a0ad64",
-                //    ExcludeEnvironmentCredential = true,  // Exclude client secret from env vars
-                //    ExcludeWorkloadIdentityCredential = true,
-                //    ExcludeManagedIdentityCredential = true,
-                //    ExcludeVisualStudioCredential = false,
-                //    ExcludeVisualStudioCodeCredential = true,
-                //    ExcludeAzureCliCredential = true,
-                //    ExcludeAzurePowerShellCredential = true,
-                //    ExcludeInteractiveBrowserCredential = true
-                //});
+                var credential = new DefaultAzureCredential(new DefaultAzureCredentialOptions
+                {
+                    ExcludeEnvironmentCredential = true,
+                    ExcludeWorkloadIdentityCredential = true,
+                    ExcludeManagedIdentityCredential = false,  // Use Managed Identity
+                    ExcludeVisualStudioCredential = true,
+                    ExcludeVisualStudioCodeCredential = true,
+                    ExcludeAzureCliCredential = true,
+                    ExcludeAzurePowerShellCredential = true,
+                    ExcludeInteractiveBrowserCredential = true,
+                    ExcludeAzureDeveloperCliCredential = true
+                });
+                
+                _logger.LogInformation("[APP_INFO]: Using Managed Identity credential for authentication");
+                
+                //var credential = new DefaultAzureCredential();
                 var serviceUri = new Uri($"https://{storageAcount}.file.core.windows.net");
 
                 _logger.LogInformation("Connecting to Azure File Share {Uri}", serviceUri);

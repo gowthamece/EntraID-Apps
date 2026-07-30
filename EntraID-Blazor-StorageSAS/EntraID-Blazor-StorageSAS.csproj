@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+	<TargetFramework>net10.0</TargetFramework>
+	<Nullable>enable</Nullable>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<UserSecretsId>EntraID-Blazor-StorageSAS-00000000-0000-0000-0000-000000000000</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Azure.Storage.Blobs" Version="12.20.0" />
+	<PackageReference Include="Azure.Identity" Version="1.13.1" />
+	<PackageReference Include="Microsoft.Identity.Web" Version="3.8.1" />
+	<PackageReference Include="Microsoft.Identity.Web.UI" Version="3.8.1" />
+	<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="9.0.6" />
+  </ItemGroup>
+
+</Project>

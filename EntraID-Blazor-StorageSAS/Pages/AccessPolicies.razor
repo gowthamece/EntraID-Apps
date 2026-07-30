@@ -1,0 +1,83 @@
+@page "/policies/{ContainerName}"
+@inject IBlobStorageService BlobService
+@attribute [Authorize]
+
+<h3>Access Policies for @ContainerName</h3>
+
+@if (policies == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Id</th><th>StartsOn</th><th>ExpiresOn</th><th>Permissions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in policies)
+            {
+                <tr>
+                    <td>@p.Id</td>
+                    <td>@(p.StartsOn?.ToString("u") ?? "")</td>
+                    <td>@(p.ExpiresOn?.ToString("u") ?? "")</td>
+                    <td>@p.Permissions</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h4 class="mt-4">Add / Edit Policy</h4>
+<EditForm Model="newPolicy" OnValidSubmit="SavePolicy">
+    <div class="mb-2">
+        <label>Id</label>
+        <InputText @bind-Value="newPolicy.Id" class="form-control" />
+    </div>
+    <div class="mb-2">
+        <label>StartsOn (UTC)</label>
+        <InputDate @bind-Value="startsOnDate" class="form-control" />
+    </div>
+    <div class="mb-2">
+        <label>ExpiresOn (UTC)</label>
+        <InputDate @bind-Value="expiresOnDate" class="form-control" />
+    </div>
+    <div class="mb-2">
+        <label>Permissions (e.g. rwdl)</label>
+        <InputText @bind-Value="newPolicy.Permissions" class="form-control" />
+    </div>
+    <button class="btn btn-primary" type="submit">Save Policy</button>
+</EditForm>
+
+@code {
+    [Parameter] public string ContainerName { get; set; } = string.Empty;
+    private IEnumerable<AccessPolicyModel>? policies;
+    private AccessPolicyModel newPolicy = new();
+    private DateTime startsOnDate = DateTime.UtcNow;
+    private DateTime expiresOnDate = DateTime.UtcNow.AddDays(7);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        policies = await BlobService.GetAccessPoliciesAsync(ContainerName);
+    }
+
+    private async Task SavePolicy()
+    {
+        newPolicy.StartsOn = new DateTimeOffset(startsOnDate);
+        newPolicy.ExpiresOn = new DateTimeOffset(expiresOnDate);
+
+        var list = policies?.ToList() ?? new List<AccessPolicyModel>();
+        // replace if exists
+        var idx = list.FindIndex(p => p.Id == newPolicy.Id);
+        if (idx >= 0) list[idx] = newPolicy;
+        else list.Add(newPolicy);
+
+        await BlobService.SetAccessPoliciesAsync(ContainerName, list);
+        await Load();
+    }
+}

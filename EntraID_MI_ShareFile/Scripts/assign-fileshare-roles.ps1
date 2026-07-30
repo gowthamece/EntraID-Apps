@@ -22,7 +22,13 @@ param(
     [string]$GroupObjectId = "{your_object_id}",  # Dev-Team group
     
     [Parameter(Mandatory=$false)]
-    [string]$GroupDisplayName = "{your_display_name}"
+    [string]$GroupDisplayName = "{your_display_name}",
+
+    [Parameter(Mandatory=$false)]
+    [string]$VMName,  # Virtual Machine name for Managed Identity assignment
+    
+    [Parameter(Mandatory=$false)]
+    [string]$VMResourceGroupName  # Resource Group where VM is located (if different from storage account)
 )
 
 Write-Host "=============================================" -ForegroundColor Cyan
@@ -96,6 +102,45 @@ if ($LASTEXITCODE -eq 0) {
 Write-Host ""
 
 # -------------------------
+# Role Assignment for VM Managed Identity
+# -------------------------
+if ($VMName) {
+    $vmRG = if ($VMResourceGroupName) { $VMResourceGroupName } else { $ResourceGroupName }
+    
+    Write-Host "Step 3.5: Assigning 'Storage File Data Privileged Reader' role to VM Managed Identity..." -ForegroundColor Yellow
+    Write-Host "          VM Name: $VMName" -ForegroundColor Gray
+    Write-Host "          VM Resource Group: $vmRG" -ForegroundColor Gray
+    
+    # Get VM's system-assigned managed identity principal ID
+    $vmInfo = az vm show `
+        --name $VMName `
+        --resource-group $vmRG `
+        --query "identity.principalId" `
+        --output tsv 2>$null
+    
+    if ($vmInfo) {
+        Write-Host "          VM Managed Identity Principal ID: $vmInfo" -ForegroundColor Gray
+        
+        az role assignment create `
+            --role "Storage File Data Privileged Reader" `
+            --assignee-object-id $vmInfo `
+            --assignee-principal-type "ServicePrincipal" `
+            --scope $scope
+        
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Successfully assigned 'Storage File Data Privileged Reader' role to VM Managed Identity" -ForegroundColor Green
+        } else {
+            Write-Host "Note: Role may already be assigned or there was an error" -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host "ERROR: Could not retrieve VM Managed Identity. Ensure the VM has a system-assigned managed identity enabled." -ForegroundColor Red
+        Write-Host "       To enable it, run: az vm identity assign --name $VMName --resource-group $vmRG" -ForegroundColor Yellow
+    }
+    
+    Write-Host ""
+}
+
+# -------------------------
 # Role Assignment for Current User (Visual Studio Credential)
 # -------------------------
 Write-Host "Step 4: Assigning 'Storage File Data Privileged Reader' role to current user for Visual Studio debugging..." -ForegroundColor Yellow
@@ -158,4 +203,13 @@ Write-Host "2. For Visual Studio debugging, ensure you are signed in with the sa
 Write-Host "   in Visual Studio (Tools > Options > Azure Service Authentication)." -ForegroundColor White
 Write-Host "3. The 'Storage File Data Privileged Reader' role is required because your code" -ForegroundColor White
 Write-Host "   uses ShareTokenIntent.Backup for OAuth-based file share access." -ForegroundColor White
+Write-Host "4. For VM deployment, ensure the VM has a system-assigned managed identity enabled" -ForegroundColor White
+Write-Host "   and pass the -VMName parameter to assign the required role to the VM." -ForegroundColor White
+Write-Host ""
+Write-Host "EXAMPLE USAGE:" -ForegroundColor Yellow
+Write-Host "  # For local development only:" -ForegroundColor Gray
+Write-Host "  .\assign-fileshare-roles.ps1 -SubscriptionId 'xxx' -ResourceGroupName 'rg-name' -StorageAccountName 'storagename'" -ForegroundColor Gray
+Write-Host ""
+Write-Host "  # For VM deployment:" -ForegroundColor Gray
+Write-Host "  .\assign-fileshare-roles.ps1 -SubscriptionId 'xxx' -ResourceGroupName 'rg-name' -StorageAccountName 'storagename' -VMName 'vm-spoke-dev-01'" -ForegroundColor Gray
 Write-Host ""

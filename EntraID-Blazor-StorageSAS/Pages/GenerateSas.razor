@@ -1,0 +1,90 @@
+@page "/generate-sas/{ContainerName}"
+@using Azure.Storage.Sas
+@inject IBlobStorageService BlobService
+@inject NavigationManager Navigation
+@attribute [Authorize]
+
+<h3>Generate SAS for @ContainerName</h3>
+
+<div class="mb-3">
+    <label>Blob name (optional)</label>
+    <input @bind="blobName" class="form-control" />
+</div>
+
+<div class="mb-3">
+    <label>Permissions</label>
+    <select class="form-select" @bind="selectedPermission">
+        <option value="Read">Read</option>
+        <option value="Write">Write</option>
+        <option value="List">List</option>
+        <option value="ReadWrite">Read+Write</option>
+    </select>
+</div>
+
+<div class="mb-3">
+    <label>Expiry (hours)</label>
+    <input type="number" min="1" @bind="expiryHours" class="form-control" />
+</div>
+
+<div class="mb-3">
+    <label>SAS Type</label>
+    <div>
+        <input type="radio" id="user" name="sasType" value="User" @bind="sasType" /> <label for="user">User Delegation SAS</label>
+        <input type="radio" id="service" name="sasType" value="Service" @bind="sasType" class="ms-3" /> <label for="service">Service SAS (account key)</label>
+    </div>
+</div>
+
+<button class="btn btn-primary" @onclick="GenerateSas">Generate</button>
+
+@if (!string.IsNullOrEmpty(resultUrl))
+{
+    <div class="mt-3">
+        <label>Generated SAS URL</label>
+        <input class="form-control" value="@resultUrl" readonly />
+    </div>
+}
+
+@code {
+    [Parameter] public string ContainerName { get; set; } = string.Empty;
+    private string? blobName;
+    private string selectedPermission = "Read";
+    private int expiryHours = 1;
+    private string sasType = "User";
+    private string resultUrl = string.Empty;
+
+    private async Task GenerateSas()
+    {
+        var req = new SasRequest
+        {
+            StartsOn = DateTimeOffset.UtcNow.AddMinutes(-5),
+            ExpiresOn = DateTimeOffset.UtcNow.AddHours(expiryHours)
+        };
+
+        // map permissions
+        switch (selectedPermission)
+        {
+            case "Read": req.Permissions = BlobSasPermissions.Read; break;
+            case "Write": req.Permissions = BlobSasPermissions.Write; break;
+            case "List": req.Permissions = BlobSasPermissions.List; break;
+            default: req.Permissions = BlobSasPermissions.Read | BlobSasPermissions.Write; break;
+        }
+
+        try
+        {
+            if (sasType == "User")
+            {
+                var resp = await BlobService.GenerateUserDelegationSasAsync(ContainerName, blobName, req);
+                resultUrl = resp.SasUrl;
+            }
+            else
+            {
+                var resp = await BlobService.GenerateServiceSasAsync(ContainerName, blobName, req);
+                resultUrl = resp.SasUrl;
+            }
+        }
+        catch (Exception ex)
+        {
+            resultUrl = "Error: " + ex.Message;
+        }
+    }
+}
