@@ -3,7 +3,6 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.Storage;
 using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
 using EntraID_Blazor_StorageSAS.Models;
 
@@ -24,18 +23,18 @@ namespace EntraID_Blazor_StorageSAS.Services
 
         private string AccountName => _config["AzureStorage:AccountName"] ?? string.Empty;
 
-        public async Task<IEnumerable<BlobContainerInfo>> ListContainersAsync()
+        public async Task<IEnumerable<Models.BlobContainerInfo>> ListContainersAsync()
         {
             var serviceUri = new Uri($"https://{AccountName}.blob.core.windows.net");
             var client = new BlobServiceClient(serviceUri, _credential);
 
-            var list = new List<BlobContainerInfo>();
+            var list = new List<Models.BlobContainerInfo>();
             await foreach (var item in client.GetBlobContainersAsync())
             {
-                list.Add(new BlobContainerInfo
+                list.Add(new Models.BlobContainerInfo
                 {
                     Name = item.Name,
-                    LastModified = item.Properties.LastModified?.UtcDateTime
+                    LastModified = item.Properties.LastModified.UtcDateTime
                 });
             }
             return list;
@@ -166,18 +165,18 @@ namespace EntraID_Blazor_StorageSAS.Services
             var sharedKey = new StorageSharedKeyCredential(AccountName, accountKey);
             var container = new BlobContainerClient(new Uri($"https://{AccountName}.blob.core.windows.net/{containerName}"), sharedKey);
 
-            var identifiers = policies.Select(p => new BlobSignedIdentifier
+            var identifiers = policies.Select(p => new Azure.Storage.Blobs.Models.BlobSignedIdentifier
             {
                 Id = p.Id,
-                AccessPolicy = new BlobAccessPolicy
+                AccessPolicy = new Azure.Storage.Blobs.Models.BlobAccessPolicy
                 {
-                    StartsOn = p.StartsOn,
-                    ExpiresOn = p.ExpiresOn,
+                    StartsOn = p.StartsOn ?? DateTimeOffset.UtcNow.AddMinutes(-5),
+                    ExpiresOn = p.ExpiresOn ?? DateTimeOffset.UtcNow.AddHours(1),
                     Permissions = p.Permissions
                 }
             }).ToList();
 
-            await container.SetAccessPolicyAsync(PublicAccessType.None, identifiers);
+            await container.SetAccessPolicyAsync(Azure.Storage.Blobs.Models.PublicAccessType.None, identifiers);
         }
     }
 }

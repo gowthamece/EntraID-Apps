@@ -27,6 +27,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SharePointCSOM_ListFiles_Co
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EntraID-FunctionApp-Client", "EntraID-FunctionApp-Client\EntraID-FunctionApp-Client.csproj", "{3AD2CB9F-8D90-4275-91E3-A8A84E553BC6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EntraID-Blazor-StorageSAS", "EntraID-Blazor-StorageSAS\EntraID-Blazor-StorageSAS.csproj", "{A450001F-B9F7-1529-5871-D2B01D20F357}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCG.Blazor.StorageSasDemo", "MCG.Blazor.StorageSasDemo\MCG.Blazor.StorageSasDemo.csproj", "{83623E51-526B-B25E-6EF7-50233C229317}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -181,6 +185,30 @@ Global
 		{3AD2CB9F-8D90-4275-91E3-A8A84E553BC6}.Release|x64.Build.0 = Release|Any CPU
 		{3AD2CB9F-8D90-4275-91E3-A8A84E553BC6}.Release|x86.ActiveCfg = Release|Any CPU
 		{3AD2CB9F-8D90-4275-91E3-A8A84E553BC6}.Release|x86.Build.0 = Release|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Debug|x64.Build.0 = Debug|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Debug|x86.Build.0 = Debug|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Release|x64.ActiveCfg = Release|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Release|x64.Build.0 = Release|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Release|x86.ActiveCfg = Release|Any CPU
+		{A450001F-B9F7-1529-5871-D2B01D20F357}.Release|x86.Build.0 = Release|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Debug|x64.Build.0 = Debug|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Debug|x86.Build.0 = Debug|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Release|Any CPU.Build.0 = Release|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Release|x64.ActiveCfg = Release|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Release|x64.Build.0 = Release|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Release|x86.ActiveCfg = Release|Any CPU
+		{83623E51-526B-B25E-6EF7-50233C229317}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
