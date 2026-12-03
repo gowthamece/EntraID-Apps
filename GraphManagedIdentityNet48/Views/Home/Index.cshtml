@@ -1,0 +1,53 @@
+@model GraphManagedIdentityNet48.Controllers.HomeIndexViewModel
+@{
+    ViewBag.Title = "Home";
+}
+
+<div class="jumbotron">
+    <h1>Graph Managed Identity .NET Framework 4.8</h1>
+    <p class="lead">This ASP.NET MVC 5 app uses the Azure VM system-assigned managed identity to call Microsoft Graph.</p>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">
+        <strong>Graph call failed:</strong> @Model.ErrorMessage
+    </div>
+}
+
+<div class="panel panel-default">
+    <div class="panel-heading"><strong>Decoded Managed Identity Token Payload</strong></div>
+    <div class="panel-body">
+        @if (string.IsNullOrWhiteSpace(Model.DecodedManagedIdentityPayload))
+        {
+            <p>No token payload available.</p>
+        }
+        else
+        {
+            <pre style="white-space: pre-wrap; word-break: break-word;">@Model.DecodedManagedIdentityPayload</pre>
+        }
+    </div>
+</div>
+
+<div class="panel panel-default">
+    <div class="panel-heading"><strong>First Microsoft Graph User</strong></div>
+    <div class="panel-body">
+        @if (Model.FirstGraphUser == null)
+        {
+            <p>No user returned from Microsoft Graph.</p>
+        }
+        else
+        {
+            <dl class="dl-horizontal">
+                <dt>Id</dt>
+                <dd>@Model.FirstGraphUser.Id</dd>
+                <dt>Display Name</dt>
+                <dd>@Model.FirstGraphUser.DisplayName</dd>
+                <dt>User Principal Name</dt>
+                <dd>@Model.FirstGraphUser.UserPrincipalName</dd>
+                <dt>Mail</dt>
+                <dd>@Model.FirstGraphUser.Mail</dd>
+            </dl>
+        }
+    </div>
+</div>

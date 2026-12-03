@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - GraphManagedIdentityNet48</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.min.css" />
+</head>
+<body>
+    <div class="container body-content">
+        <ul class="nav nav-pills" style="margin-top:20px; margin-bottom:20px;">
+            <li role="presentation"><a href="@Url.Action("Index", "Home")">Home</a></li>
+            <li role="presentation"><a href="@Url.Action("Users", "Home")">Users</a></li>
+        </ul>
+
+        @RenderBody()
+        <hr />
+        <footer>
+            <p>&copy; @DateTime.Now.Year - GraphManagedIdentityNet48</p>
+        </footer>
+    </div>
+</body>
+</html>
