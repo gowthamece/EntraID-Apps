@@ -28,13 +28,13 @@
 
 <div class="mb-3">
     <label>SAS Type</label>
-    <div>
-        <input type="radio" id="user" name="sasType" value="User" @bind="sasType" /> <label for="user">User Delegation SAS</label>
-        <input type="radio" id="service" name="sasType" value="Service" @bind="sasType" class="ms-3" /> <label for="service">Service SAS (account key)</label>
-    </div>
+    <InputRadioGroup @bind-Value="sasType" Name="sasType">
+        <InputRadio Value='@("User")' id="user" /> <label for="user">User Delegation SAS</label>
+        <InputRadio Value='@("Service")' id="service" class="ms-3" /> <label for="service">Service SAS (account key)</label>
+    </InputRadioGroup>
 </div>
 
-<button class="btn btn-primary" @onclick="GenerateSas">Generate</button>
+<button class="btn btn-primary" @onclick="GenerateSasAsync">Generate</button>
 
 @if (!string.IsNullOrEmpty(resultUrl))
 {
@@ -52,7 +52,7 @@
     private string sasType = "User";
     private string resultUrl = string.Empty;
 
-    private async Task GenerateSas()
+    private async Task GenerateSasAsync()
     {
         var req = new SasRequest
         {

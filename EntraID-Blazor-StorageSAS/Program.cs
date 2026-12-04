@@ -1,7 +1,10 @@
+using Azure.Core;
 using Azure.Identity;
+using EntraID_Blazor_StorageSAS;
 using EntraID_Blazor_StorageSAS.Services;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Identity.Web;
+using Microsoft.Identity.Web.UI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +19,10 @@ builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddRazorPages().AddMicrosoftIdentityUI();
+builder.Services.AddControllersWithViews()
+    .AddMicrosoftIdentityUI();
+
+builder.Services.AddRazorPages();
 
 // Register DefaultAzureCredential for delegated calls (developer identity)
 builder.Services.AddSingleton<TokenCredential>(sp =>
@@ -56,6 +62,8 @@ app.UseAntiforgery();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .RequireAuthorization();
+
+app.MapControllers();
 
 app.MapRazorPages();
 
