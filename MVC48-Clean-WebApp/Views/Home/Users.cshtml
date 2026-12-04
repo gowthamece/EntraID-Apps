@@ -1,0 +1,56 @@
+@model MVC48.Clean.WebApp.Models.DirectoryUsersResult
+
+@{
+    ViewBag.Title = "Directory Users";
+}
+
+<h1>Directory Users</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.TokenTenantId))
+{
+    <p><strong>Token tenant:</strong> @Model.TokenTenantId</p>
+}
+<p><strong>Users returned:</strong> @Model.ReturnedUserCount</p>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Microsoft Graph error:</strong> @Model.ErrorMessage
+    </div>
+}
+else if (Model.Users == null || Model.Users.Length == 0)
+{
+    <div class="alert alert-info" role="alert">
+        No users were returned by Microsoft Graph.
+    </div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Display Name</th>
+                <th>User Principal Name</th>
+                <th>Mail</th>
+                <th>Job Title</th>
+                <th>Department</th>
+                <th>Enabled</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                <tr>
+                    <td>@user.DisplayName</td>
+                    <td>@user.UserPrincipalName</td>
+                    <td>@user.Mail</td>
+                    <td>@user.JobTitle</td>
+                    <td>@user.Department</td>
+                    <td>@(user.AccountEnabled.HasValue ? user.AccountEnabled.Value.ToString() : "Unknown")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<p>@Html.ActionLink("Back to Home", "Index", "Home", null, new { @class = "btn btn-secondary" })</p>
